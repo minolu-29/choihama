@@ -6,6 +6,7 @@ window.PLATFORM = (() => {
   const P = {
     noShare: true,          // 外部サイトへのリンクは禁止されているので出さない
     adPlaying: false,
+    lang: "en",             // GameDistribution では最初は英語（画面の「日本語」ボタンで切り替え可）
     init() {
       document.documentElement.classList.add("on-portal");
       if (!C.gdGameId) return Promise.resolve();

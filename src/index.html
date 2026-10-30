@@ -122,6 +122,7 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .langs{text-align:center;margin:0}
 .langs button{cursor:pointer;background:none;border:0;padding:4px 8px;color:var(--muted);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 </style>
+<style>html:not(.ready) body{visibility:hidden}</style><!-- 言語が決まるまで画面を出さない（日本語が一瞬見えないように） -->
 <!--PLATFORM-->
 </head>
 <body>
@@ -162,6 +163,11 @@ const LANG = (() => {
 })();
 const EN = LANG !== "ja";
 const tr = (ja, en) => EN ? en : ja;
+/* 英語表示ではアイコンの漢字を英語名の頭文字にする（例: Perfect Stack → PS） */
+const GL = g => EN && /[\u3040-\u30ff\u3400-\u9fff]/.test(g.glyph)
+  ? g.name.replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(w => w.length > 1 && !/^(or|the|to|is|it|in|only|this)$/i.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("") || g.glyph
+  : g.glyph;
+document.documentElement.classList.add("ready");
 /* HTMLに直接書いてある文字の英語版と、言語の切り替え */
 (() => {
   const q = sel => document.querySelector(sel);
@@ -239,9 +245,9 @@ function renderHub() {
   $("#shelf").innerHTML = GAMES.map((g, i) => {
     const b = bestOf(g);
     return tr(`<button class="card" type="button" data-g="${g.id}">
-      <span class="badge" style="background:${g.color}"><small>${String(i + 1).padStart(2, "0")}</small>${g.glyph}</span>
+      <span class="badge" style="background:${g.color}"><small>${String(i + 1).padStart(2, "0")}</small>${GL(g)}</span>
       <b>${esc(g.name)}</b><span class="best">${b === null ? "まだ遊んでない" : "ベスト " + esc(g.fmt(b))}</span></button>`, `<button class="card" type="button" data-g="${g.id}">
-      <span class="badge" style="background:${g.color}"><small>${String(i + 1).padStart(2, "0")}</small>${g.glyph}</span>
+      <span class="badge" style="background:${g.color}"><small>${String(i + 1).padStart(2, "0")}</small>${GL(g)}</span>
       <b>${esc(g.name)}</b><span class="best">${b === null ? "Not played yet" : "Best " + esc(g.fmt(b))}</span></button>`);
   }).join("");
 }
@@ -372,7 +378,7 @@ async function card(g, score, rank, isBest) {
   rr(x, 380, 100, 320, 96, 48); x.fill(); x.fillStyle = "#fffdf7"; x.font = `50px ${FD}`; x.fillText(tr("ちょいハマ", "Choihama"), 540, 166);
   x.fillStyle = "#1d1630"; fit(x, g.name, 780, 84, FD); x.fillText(g.name, 540, 330);
   rr(x, 410, 380, 260, 260, 40); x.fillStyle = g.color; x.fill(); x.lineWidth = 7; x.stroke();
-  x.fillStyle = "#1d1630"; x.font = `150px ${FD}`; x.fillText(g.glyph, 540, 565);
+  x.fillStyle = "#1d1630"; x.font = `150px ${FD}`; x.fillText(GL(g), 540, 565);
   fit(x, g.fmt(score), 820, 190, FD); x.fillText(g.fmt(score), 540, 850);
   rr(x, 230, 900, 620, 130, 65); x.fillStyle = g.color; x.fill(); x.lineWidth = 7; x.stroke();
   x.fillStyle = "#1d1630"; fit(x, rank, 560, 70, FD); x.fillText(rank, 540, 990);
