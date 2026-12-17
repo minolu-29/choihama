@@ -33,23 +33,20 @@ URLの末尾に `#stack` などを付けると、そのゲームが直接開き�
 
 ## しくみ（どこを直せば何が変わるか）
 
-ゲーム本体は `src/index.html` の1ファイルだけです。ここを直して main に入れると、GitHub が自動で次の3つを作り直します。
+ゲーム本体は `src/index.html` の1ファイルだけです。ここを直して main に入れると、GitHub が自動でサイトを作り直して GitHub Pages に公開します。Vercel に同じリポジトリをつなぐと、同じ内容が Vercel にも公開されます（`vercel.json` に設定済み）。
 
-| 作られるもの | 置き場所 | 使い道 |
-|---|---|---|
-| 自分のサイト版 | GitHub Pages（公開URL） | 広告（Google）とアクセス解析つき |
-| `choihama-crazygames.zip` | Releases の「latest」 | CrazyGames にアップロード |
-| `choihama-gamedistribution.zip` | Releases の「latest」 | GameDistribution にアップロード |
-
-広告やアクセス解析のIDは `monetize.config.json` に書きます。空のあいだは広告なしで動きます。
+広告（Google AdSense）とアクセス解析のIDは `monetize.config.json` に書きます。空のあいだは広告なしで動きます。
 
 | 項目 | 入れるもの |
 |---|---|
 | `web.adsenseClient` | AdSense のサイト運営者ID（`ca-pub-` で始まる） |
 | `web.adTest` | 審査中・確認中は `true`（テスト広告）。本番は `false` |
 | `web.ga4` | Google アナリティクスの測定ID（`G-` で始まる） |
-| `gamedistribution.gameId` | GameDistribution でゲームを登録したときにもらうID |
-| `customDomain` / `siteUrl` | 独自ドメインを使うときに設定 |
+| `customDomain` | 独自ドメイン（例: `example.com`）。入れると公開URLやCNAMEもこれになる |
+| `contact` | プライバシーポリシーに載せる連絡先 |
+| `siteUrl` | GitHub Pages の公開URL（Vercel では Vercel の本番URLが自動で使われる） |
+
+**Vercel で広告を出すときの注意:** Vercel の無料（Hobby）プランは非商用のみです。広告収益を得るなら Pro プランにするか、GitHub Pages で公開してください。
 
 画面の文字は、ブラウザが日本語なら日本語、それ以外は英語で出ます。ホーム画面の下のボタンで切り替えられ、URLに `?lang=en` を付けても英語になります。
 
@@ -58,11 +55,10 @@ URLの末尾に `#stack` などを付けると、そのゲームが直接開き�
 | ファイル | 役割 |
 |---|---|
 | `src/index.html` | ゲーム本体（HTML・CSS・JSを1ファイルに収録） |
-| `src/platforms/` | 配信先ごとの違い（広告の出し方・記録の保存先）だけをまとめたファイル |
-| `tools/build.mjs` | 配信先ごとの版を `dist/` に作るスクリプト（`node tools/build.mjs`） |
-| `monetize.config.json` | 広告・解析・配信先のID |
+| `src/platforms/web.js` | 広告（AdSense）とアクセス解析の呼び出し |
+| `tools/build.mjs` | サイト版を `dist/web/` に作るスクリプト（`node tools/build.mjs`）。プライバシーポリシー・robots.txt・sitemap.xml・ads.txt もここで作る |
+| `monetize.config.json` | 広告・解析・ドメインの設定 |
 | `public/` | アイコン・SNS用プレビュー画像など、サイトにそのまま置くファイル |
-| `store/` | ゲームサイトに提出するカバー画像 |
-| `.github/workflows/publish.yml` | 自動で作り直して公開する設定 |
+| `.github/workflows/publish.yml` | 自動で作り直して GitHub Pages に公開する設定 |
 
-ベスト記録と音のオン・オフは、その端末のブラウザ（CrazyGamesではアカウント）に保存されます。
+ベスト記録と音のオン・オフは、その端末のブラウザに保存されます。

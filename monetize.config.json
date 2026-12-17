@@ -9,8 +9,5 @@
     "adTest": true,
     "adFrequency": "120s",
     "ga4": ""
-  },
-  "gamedistribution": {
-    "gameId": "73e5d412458f424789f286e96bc370de"
   }
 }

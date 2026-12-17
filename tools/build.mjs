@@ -1,26 +1,24 @@
-// 1つの元ファイル(src/index.html)から、配信先ごとの版を dist/ に作る
-//   dist/web/                 … 自分のサイト（GitHub Pages）。広告・アクセス解析は monetize.config.json で設定
-//   dist/<名前>-crazygames.zip … CrazyGames にアップロードする版
-//   dist/<名前>-gamedistribution.zip … GameDistribution にアップロードする版
-// 使い方: node tools/build.mjs（WEB_ONLY=1 を付けると自分のサイト版だけ作る。Vercel用）
+// 1つの元ファイル(src/index.html)から、自分のサイト版を dist/web/ に作る
+//   GitHub Pages と Vercel のどちらにも、同じ dist/web/ をそのまま公開できる。広告・アクセス解析は monetize.config.json で設定
+// 使い方: node tools/build.mjs
 import fs from "fs";
 import path from "path";
-import { execFileSync } from "child_process";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const DIST = path.join(ROOT, "dist");
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "monetize.config.json"), "utf8"));
 const name = cfg.name || path.basename(ROOT);
-const siteUrl = (process.env.SITE_URL || cfg.siteUrl).replace(/\/?$/, "/");
+// 公開URL: SITE_URL > 独自ドメイン > Vercel の本番URL > monetize.config.json の siteUrl（GitHub Pages）
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = (process.env.SITE_URL || (cfg.customDomain && "https://" + cfg.customDomain) || (vercelHost && "https://" + vercelHost) || cfg.siteUrl).replace(/\/?$/, "/");
 const web = cfg.web || {};
 const src = fs.readFileSync(path.join(ROOT, "src/index.html"), "utf8");
 const platform = p => fs.readFileSync(path.join(ROOT, "src/platforms", p + ".js"), "utf8");
 const pubId = (web.adsenseClient || "").replace(/^ca-/, "");
 
-for (const m of ["<!--PLATFORM-->", "<!--WEB-HEAD-->", "<!--/WEB-HEAD-->"]) if (!src.includes(m)) throw new Error("src/index.html に " + m + " がありません");
+for (const m of ["<!--PLATFORM-->"]) if (!src.includes(m)) throw new Error("src/index.html に " + m + " がありません");
 
 const inject = (html, tags) => html.replace("<!--PLATFORM-->", tags.join("\n"));
-const stripWebHead = html => html.replace(/<!--WEB-HEAD-->[\s\S]*?<!--\/WEB-HEAD-->\n?/, "");
 const json = o => JSON.stringify(o).replace(/</g, "\\u003c");
 
 fs.rmSync(DIST, { recursive: true, force: true });
@@ -49,26 +47,6 @@ fs.mkdirSync(DIST, { recursive: true });
   fs.writeFileSync(path.join(out, ".nojekyll"), "");
   console.log("web            →", path.relative(ROOT, out), web.adsenseClient ? "(広告あり" + (web.adTest ? "・テストモード" : "") + ")" : "(広告なし: adsenseClient が空)");
 }
-
-/* ---------- ゲームサイト向けの版 ---------- */
-const webOnly = !!process.env.WEB_ONLY;
-function portal(id, tags, note) {
-  const dir = path.join(DIST, id);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "index.html"), inject(stripWebHead(src), tags).replace("<!--PRIVACY-LINK-->", ""));
-  const zip = path.join(DIST, `${name}-${id}.zip`);
-  execFileSync("zip", ["-q", "-X", "-r", zip, "."], { cwd: dir });
-  console.log(id.padEnd(15), "→", path.relative(ROOT, zip), note || "");
-}
-if (!webOnly) portal("crazygames", [
-  `<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>`,
-  `<script>\n${platform("crazygames")}</script>`,
-]);
-const gdId = (cfg.gamedistribution || {}).gameId || "";
-if (!webOnly) portal("gamedistribution", [
-  `<script>window.MONETIZE = ${json({ gdGameId: gdId })};</script>`,
-  `<script>\n${platform("gamedistribution")}</script>`,
-], gdId ? "" : "(gameId が空: GameDistribution で登録したあと monetize.config.json に入れてください)");
 
 /* ---------- プライバシーポリシー（広告を出すサイトには必須） ---------- */
 function privacyPage() {
